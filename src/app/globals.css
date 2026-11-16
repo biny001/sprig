@@ -1,0 +1,347 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* Dark is a class on <html> (default). Light = no class. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ------------------------------------------------------------------ */
+/* Design tokens (light + dark)                                        */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --site-banner-offset: 0px;
+  --background: #fefdf9;
+  --foreground: #1f1f1d;
+  --card: #fff;
+  --card-foreground: #1f1f1d;
+  --popover: #fff;
+  --popover-foreground: #1f1f1d;
+  --muted: #f4f2e8;
+  --muted-foreground: #6f6d66;
+  --brand: #57c564;
+  --primary: #4a7b47;
+  --primary-foreground: #fff;
+  --primary-shadow: #3b6138;
+  --primary-light: #edf2ed;
+  --primary-text: #375b34;
+  --secondary: #62975e;
+  --secondary-foreground: #fff;
+  --secondary-shadow: #426e3f;
+  --accent: #f0f4f0;
+  --accent-foreground: #355732;
+  --destructive: #e8344a;
+  --destructive-foreground: #fff;
+  --destructive-shadow: #991e2e;
+  --border: #f0ebe1;
+  --border-shadow: #f2eee4;
+  --input: #f0ebe1;
+  --ring: #4a7b47;
+  --sidebar: #fff;
+  --sidebar-foreground: #54534f;
+  --sidebar-primary: #4a7b47;
+  --sidebar-primary-foreground: #fff;
+  --sidebar-accent: #f4f2e8;
+  --sidebar-accent-foreground: #1f1f1d;
+  --sidebar-border: #f0ebe1;
+  --sidebar-ring: #4a7b47;
+  --radius: 16px;
+  --surface-shadow: #2c2c2a0a;
+  --gold-shadow: #854f0b;
+  --orange-shadow: #854f0b;
+  --color-streak: #ef9f27;
+  --color-streak-shadow: #854f0b;
+  --color-streak-bg: #fef3dc;
+  --color-zap: #3b8bd4;
+  --color-zap-shadow: #0c447c;
+  --color-zap-bg: #e6f1fb;
+  --color-gem: #534ab7;
+  --color-gem-shadow: #3c3489;
+  --color-gem-bg: #f0f0fb;
+  --streak-risk: #e0442e;
+  --streak-risk-shadow: #9c2716;
+  --streak-risk-bg: #fdeae6;
+  --streak-momentum: #3f9d4a;
+  --streak-momentum-shadow: #256b2e;
+  --streak-momentum-bg: #e8f6ea;
+  --streak-missed: #8b5cf6;
+  --streak-missed-shadow: #5b34b8;
+  --streak-missed-bg: #f1ebfd;
+  --streak-gold: #eab308;
+  --streak-gold-shadow: #92700c;
+  --streak-gold-bg: #fdf6dc;
+  --glass-bg: #fff;
+  --glass-border: #f0ebe1;
+  --glass-shadow: none;
+  --dashboard-panel-bg: #fff;
+  --dashboard-panel-border: #f0ebe1;
+  --dashboard-inset-bg: #f4f2e8;
+  --dashboard-inset-border: #f0ebe1;
+  --ember-glow: #4e824a1c;
+  --ember-glow-soft: #4e824a0b;
+  --moss-glow: #4e824a17;
+  --moss-glow-soft: #4e824a0a;
+  --tab-glow: transparent;
+}
+
+.dark {
+  --background: #0a0a0b;
+  --foreground: #ededee;
+  --card: #141416;
+  --card-foreground: #ededee;
+  --popover: #141416;
+  --popover-foreground: #ededee;
+  --muted: #1c1c1f;
+  --muted-foreground: #9a9a9d;
+  --primary: #6fbb5f;
+  --primary-foreground: #0a0a0b;
+  --primary-shadow: #4a8a3f;
+  --primary-light: #1a2a18;
+  --primary-text: #a8d99c;
+  --secondary: #88c876;
+  --secondary-foreground: #0a0a0b;
+  --secondary-shadow: #5a9748;
+  --accent: #1c1c1f;
+  --accent-foreground: #ededee;
+  --destructive: #e85a6e;
+  --destructive-foreground: #0a0a0b;
+  --destructive-shadow: #991e2e;
+  --border: #2a2a2d;
+  --border-shadow: #1f1f22;
+  --input: #1c1c1f;
+  --ring: #6fbb5f;
+  --sidebar: #0c0c0d;
+  --sidebar-foreground: #b8b8bb;
+  --sidebar-primary: #6fbb5f;
+  --sidebar-primary-foreground: #0a0a0b;
+  --sidebar-accent: #1c1c1f;
+  --sidebar-accent-foreground: #ededee;
+  --sidebar-border: #202023;
+  --sidebar-ring: #6fbb5f;
+  --surface-shadow: #0006;
+  --gold-shadow: #c98429;
+  --orange-shadow: #c98429;
+  --color-streak: #f5b366;
+  --color-streak-shadow: #c98429;
+  --color-streak-bg: #2a1e0e;
+  --color-zap: #6ec9d4;
+  --color-zap-shadow: #3f8a96;
+  --color-zap-bg: #122428;
+  --color-gem: #d4b06f;
+  --color-gem-shadow: #8a6a1f;
+  --color-gem-bg: #261f0c;
+  --streak-risk: #ff6b4a;
+  --streak-risk-shadow: #b83a20;
+  --streak-risk-bg: #2b130d;
+  --streak-momentum: #4ade80;
+  --streak-momentum-shadow: #22833f;
+  --streak-momentum-bg: #0d2414;
+  --streak-missed: #a78bfa;
+  --streak-missed-shadow: #6d43d8;
+  --streak-missed-bg: #1c1230;
+  --streak-gold: #fbbf24;
+  --streak-gold-shadow: #b8860b;
+  --streak-gold-bg: #2a2008;
+  --glass-bg: #141416;
+  --glass-border: #2a2a2d;
+  --glass-shadow: none;
+  --dashboard-panel-bg: #141416;
+  --dashboard-panel-border: #2a2a2d;
+  --dashboard-inset-bg: #1c1c1f;
+  --dashboard-inset-border: #2a2a2d;
+  --ember-glow: #f5b3662e;
+  --ember-glow-soft: #f5b36614;
+  --moss-glow: #6fbb5f38;
+  --moss-glow-soft: #6fbb5f14;
+  --tab-glow: transparent;
+
+  /* Dark-mode accent overrides (green, hue 116). */
+  --primary: hsl(116 41% 60%);
+  --primary-foreground: #0a0a0b;
+  --primary-shadow: hsl(116 36% 42%);
+  --primary-light: hsl(116 16% 14%);
+  --primary-text: hsl(116 36% 72%);
+  --secondary: hsl(116 36% 70%);
+  --secondary-foreground: #0a0a0b;
+  --secondary-shadow: hsl(116 36% 46%);
+  --accent-foreground: hsl(116 36% 85%);
+  --ring: hsl(116 41% 60%);
+  --sidebar-primary: hsl(116 41% 60%);
+  --sidebar-primary-foreground: #0a0a0b;
+  --sidebar-ring: hsl(116 41% 60%);
+  --ember-glow: hsla(116, 41%, 65%, 0.2);
+  --ember-glow-soft: hsla(116, 41%, 65%, 0.08);
+  --moss-glow: hsla(116, 41%, 65%, 0.22);
+  --moss-glow-soft: hsla(116, 41%, 65%, 0.08);
+}
+
+/* Theme-swappable --color-* vars: declared as theme vars, .dark overrides above. */
+@theme {
+  --color-streak: #ef9f27;
+  --color-streak-shadow: #854f0b;
+  --color-streak-bg: #fef3dc;
+  --color-zap: #3b8bd4;
+  --color-zap-shadow: #0c447c;
+  --color-zap-bg: #e6f1fb;
+  --color-gem: #534ab7;
+  --color-gem-shadow: #3c3489;
+  --color-gem-bg: #f0f0fb;
+
+  --animate-tab-bounce: tab-bounce 0.46s cubic-bezier(0.34, 1.56, 0.64, 1);
+  @keyframes tab-bounce {
+    0% { transform: scale(1); }
+    30% { transform: scale(0.82); }
+    65% { transform: scale(1.12); }
+    to { transform: scale(1); }
+  }
+
+  /* Home hero, the one orchestrated load moment: the cover settles, the story card rises onto it. */
+  --animate-hero-settle: hero-settle 1.2s cubic-bezier(0.22, 1, 0.36, 1) both;
+  --animate-hero-rise: hero-rise 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.15s both;
+  @keyframes hero-settle {
+    from { transform: scale(1.05); }
+    to { transform: none; }
+  }
+  @keyframes hero-rise {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-brand: var(--brand);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-shadow: var(--primary-shadow);
+  --color-primary-light: var(--primary-light);
+  --color-primary-text: var(--primary-text);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary-shadow: var(--secondary-shadow);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-destructive-shadow: var(--destructive-shadow);
+  --color-border: var(--border);
+  --color-border-shadow: var(--border-shadow);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-surface-shadow: var(--surface-shadow);
+  --color-gold-shadow: var(--gold-shadow);
+  --color-orange-shadow: var(--orange-shadow);
+  --color-streak-risk: var(--streak-risk);
+  --color-streak-risk-shadow: var(--streak-risk-shadow);
+  --color-streak-risk-bg: var(--streak-risk-bg);
+  --color-streak-momentum: var(--streak-momentum);
+  --color-streak-momentum-shadow: var(--streak-momentum-shadow);
+  --color-streak-momentum-bg: var(--streak-momentum-bg);
+  --color-streak-missed: var(--streak-missed);
+  --color-streak-missed-shadow: var(--streak-missed-shadow);
+  --color-streak-missed-bg: var(--streak-missed-bg);
+  --color-streak-gold: var(--streak-gold);
+  --color-streak-gold-shadow: var(--streak-gold-shadow);
+  --color-streak-gold-bg: var(--streak-gold-bg);
+
+  /* Radius scale: sm 8, md 10, lg 12, xl 16, 2xl 20, 3xl 24, 4xl 28. */
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: 10px;
+  --radius-lg: calc(var(--radius) - 4px);
+  --radius-xl: var(--radius);
+  --radius-2xl: calc(var(--radius) + 4px);
+  --radius-3xl: calc(var(--radius) + 8px);
+  --radius-4xl: calc(var(--radius) + 12px);
+
+  --font-sans: var(--font-dm-sans), var(--font-nunito), "DM Sans", ui-rounded, system-ui, sans-serif;
+}
+
+/* ------------------------------------------------------------------ */
+/* Base                                                                */
+/* ------------------------------------------------------------------ */
+
+@layer base {
+  * {
+    border-color: var(--border);
+    outline-color: color-mix(in oklab, var(--ring) 50%, transparent);
+  }
+
+  /* No scrollbar-gutter: with window scrolling it would shift the 1280px grid by the scrollbar width. */
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-dm-sans), var(--font-nunito), "DM Sans", ui-rounded, system-ui, sans-serif;
+    touch-action: manipulation;
+    color-scheme: light;
+    background-color: var(--background);
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  body {
+    font-family: var(--font-dm-sans), var(--font-nunito), "DM Sans", ui-rounded, system-ui, sans-serif;
+    color: var(--foreground);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: var(--background);
+    font-feature-settings: "ss01";
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+    min-height: 100vh;
+  }
+
+  /* Below md, switch to the platform UI font. */
+  @media (max-width: 767px) {
+    body {
+      letter-spacing: -0.005em;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Helvetica Neue", system-ui,
+        "Segoe UI", Roboto, sans-serif;
+    }
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* Custom utilities                                                   */
+/* ------------------------------------------------------------------ */
+
+@utility rail-scroll {
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+  overflow-y: auto;
+
+  &::-webkit-scrollbar {
+    width: 5px;
+  }
+  &::-webkit-scrollbar-track {
+    background: 0 0;
+  }
+  &::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 9999px;
+  }
+}
+
+@utility no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}

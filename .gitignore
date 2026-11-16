@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+.DS_Store
+.claude/
+*.log
+
+# Local-only project notes and Claude skills (not part of the public repo)
+.agents/
+skills-lock.json
+goal.md
