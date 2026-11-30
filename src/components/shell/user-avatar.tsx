@@ -10,8 +10,11 @@ function fillFor(name: string) {
   return FILLS[h % FILLS.length];
 }
 
-/** Initial-letter avatar with a hairline ring (after: border, blend-lighten in dark). */
-export function UserAvatar({ name, className }: { name: string; className?: string }) {
+/**
+ * Initial-letter avatar with a hairline ring (after: border, blend-lighten in dark). With `src` (an uploaded avatar) the
+ * photo is layered over the initial: if it fails to load the empty-alt image collapses and the initial shows through.
+ */
+export function UserAvatar({ name, src, className }: { name: string; src?: string; className?: string }) {
   const initial = (name.trim()[0] ?? "?").toUpperCase();
   return (
     <span
@@ -28,6 +31,10 @@ export function UserAvatar({ name, className }: { name: string; className?: stri
       >
         {initial}
       </span>
+      {src ? (
+        // Plain <img>: a 36-40px avatar from Supabase Storage needs no optimizer, and no remotePatterns entry.
+        <img src={src} alt="" loading="lazy" decoding="async" className="absolute inset-0 size-full rounded-full object-cover" />
+      ) : null}
     </span>
   );
 }

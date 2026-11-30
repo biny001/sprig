@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Comments } from "@/components/article/comments";
+import { ViewTracker } from "@/components/article/view-tracker";
 import { noteTitle } from "@/components/note/links";
 import { LatestArticleCard, MoreNotes } from "@/components/note/more-notes";
 import { NoteDetail } from "@/components/note/note-detail";
 import { ReadingLayout } from "@/components/article/reading-layout";
 import { pickTrending, TrendingList } from "@/components/article/trending-list";
-import { author, getArticles, getComments, getNote, getNotes } from "@/lib/blog/data";
+import { getArticles, getAuthor, getComments, getNote, getNotes } from "@/lib/blog/data";
 import type { Note } from "@/lib/blog/types";
 
 type Props = { params: Promise<{ id: string }> };
@@ -18,7 +19,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const note = await getNote(id);
+  const [note, author] = await Promise.all([getNote(id), getAuthor()]);
   if (!note) return { title: "Note not found" };
   const title = noteTitle(note.text);
   return {
@@ -57,7 +58,8 @@ export default async function NotePage({ params }: Props) {
     <ReadingLayout rail={<TrendingList articles={pickTrending(articles)} />} className="pt-4 pb-16 sm:pt-10 md:pb-24">
       <div className="space-y-6">
         <NoteDetail note={note} />
-        <Comments initial={comments} total={Math.max(note.comments, comments.length)} />
+        <ViewTracker postId={note.id} />
+        <Comments postId={note.id} initial={comments} total={Math.max(note.comments, comments.length)} />
         <MoreNotes notes={more} />
         {latest ? <LatestArticleCard article={latest} /> : null}
       </div>

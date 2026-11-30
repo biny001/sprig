@@ -5,11 +5,12 @@ import { FeedEndCard } from "@/components/feed/feed-end-card";
 import { groupByMonth } from "@/components/feed/format";
 import { PostList, SectionLabel } from "@/components/feed/post-card";
 import { ContentPage } from "@/components/shell/content-page";
-import { getPostsByTag, getTopic, topics } from "@/lib/blog/data";
+import { getPostsByTag, getTopic, getTopics } from "@/lib/blog/data";
 
 type Props = { params: Promise<{ tag: string }> };
 
-export function generateStaticParams() {
+export async function generateStaticParams() {
+  const topics = await getTopics();
   return topics.map((t) => ({ tag: t.slug }));
 }
 

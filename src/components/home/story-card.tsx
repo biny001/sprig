@@ -2,7 +2,7 @@ import { CoverImage } from "@/components/media/cover-image";
 import Link from "next/link";
 import { formatShortDate } from "@/components/feed/format";
 import { BookmarkButton, LikeButton } from "@/components/feed/post-actions";
-import { topicLabel } from "@/components/feed/post-header";
+import { TopicLabel } from "@/components/shell/site-data";
 import type { Article } from "@/lib/blog/types";
 import { cn } from "@/lib/utils";
 import { CoverProgress } from "./cover-progress";
@@ -48,7 +48,7 @@ export function StoryCard({ article, wide = false }: { article: Article; wide?: 
         <div className="flex items-center gap-3 text-[12.5px]">
           {topic ? (
             <Link href={`/t/${topic}`} className="pointer-events-auto font-bold text-primary hover:underline">
-              {topicLabel(topic)}
+              <TopicLabel slug={topic} />
             </Link>
           ) : null}
           <span className="text-muted-foreground">{article.readingMinutes} min read</span>

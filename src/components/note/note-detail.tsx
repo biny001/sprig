@@ -7,14 +7,17 @@ import { BookmarkButton, CommentButton, LikeButton, ShareButton } from "@/compon
 import { AuthorAvatar } from "@/components/feed/feed-avatar";
 import { formatCount } from "@/components/feed/format";
 import { mediaFrameClass } from "@/components/feed/article-card";
-import { TagChips, topicLabel } from "@/components/feed/post-header";
+import { TagChips } from "@/components/feed/post-header";
 import { AuthorBadge } from "@/components/icons/brand-icons";
-import { author } from "@/lib/blog/data";
+import { TopicLabel } from "@/components/shell/site-data";
+import { getAuthor } from "@/lib/blog/data";
 import type { Note } from "@/lib/blog/types";
 import { noteHref, noteTitle } from "./links";
 import { NoteTimestamp } from "./note-timestamp";
 
-export function NoteDetail({ note }: { note: Note }) {
+/** Async Server Component: reads the author from the cached getter (no cookies, the page stays static). */
+export async function NoteDetail({ note }: { note: Note }) {
+  const author = await getAuthor();
   const topic = note.tags[0];
   return (
     <article className="relative rounded-2xl border border-border bg-card shadow-[0_2px_0_var(--border-shadow)] max-sm:-mx-4 max-sm:rounded-none max-sm:border-0 max-sm:bg-background max-sm:shadow-none">
@@ -48,7 +51,7 @@ export function NoteDetail({ note }: { note: Note }) {
               href={`/t/${topic}`}
               className="inline-flex h-6 shrink-0 items-center rounded-full bg-primary/10 px-2.5 text-[11.5px] font-bold tracking-tight text-primary transition-colors hover:bg-primary/15"
             >
-              {topicLabel(topic)}
+              <TopicLabel slug={topic} />
             </Link>
           ) : null}
         </header>

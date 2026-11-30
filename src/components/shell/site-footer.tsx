@@ -1,8 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { author } from "@/lib/blog/data";
 import { cn } from "@/lib/utils";
 import { siteContainerClass } from "./layout-classes";
+import { useAuthor } from "./site-data";
 import { Wordmark } from "./wordmark";
 
 const links = [
@@ -13,6 +15,7 @@ const links = [
 
 /** Site footer on every non-auth route: who writes Sprig, the reading routes, RSS and the theme switch. */
 export function SiteFooter() {
+  const author = useAuthor();
   return (
     <footer className="border-t border-border/60">
       <div className={cn(siteContainerClass, "flex flex-col gap-7 py-10 md:flex-row md:items-end md:justify-between md:py-12")}>

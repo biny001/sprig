@@ -9,7 +9,7 @@ import { Toaster } from "./toast";
 import { TopNav } from "./top-nav";
 
 // Routes that render full-bleed without the site chrome.
-const BARE_ROUTES = ["/login", "/signup"];
+const BARE_ROUTES = ["/login"];
 
 /**
  * Site chrome for every non-auth route: sticky top bar (md+), footer, mobile tab bar (<md) and the toast outlet.

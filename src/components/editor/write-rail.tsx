@@ -3,19 +3,25 @@
 import { Check, ListChecks } from "lucide-react";
 import { useViewer } from "@/lib/viewer-context";
 import { cn } from "@/lib/utils";
+import { PostsPanel } from "./posts-panel";
 import { useMounted, useWrite } from "./write-context";
 
 const GOAL_WORDS = 150;
 
-/** /write rail: publishing checklist + markdown tips for the author; the regular rail (`fallback`) for everyone else. */
-export function WriteRail({ fallback }: { fallback: React.ReactNode }) {
+/** Who is looking: decided on the server when Supabase is configured; "preview" resolves the `?as=` role on the client. */
+export type WriteAccess = "author" | "reader" | "guest" | "preview";
+
+/** /write rail: article list + publishing checklist + markdown tips for the author; the regular rail (`fallback`) for everyone else. */
+export function WriteRail({ fallback, access }: { fallback: React.ReactNode; access: WriteAccess }) {
   const mounted = useMounted();
   const { role } = useViewer();
   const { published } = useWrite();
-  if (!mounted || role !== "author" || published !== null) return <>{fallback}</>;
+  const isAuthor = access === "preview" ? mounted && role === "author" : access === "author";
+  if (!isAuthor || published !== null) return <>{fallback}</>;
   return (
     <div className="w-full pb-8">
       <div className="mt-3 flex flex-col gap-2.5">
+        <PostsPanel />
         <Checklist />
         <MarkdownTips />
       </div>

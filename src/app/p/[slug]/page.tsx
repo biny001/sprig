@@ -10,7 +10,7 @@ import { MoreFromAuthor, PrevNext } from "@/components/article/more-posts";
 import { ReadingLayout } from "@/components/article/reading-layout";
 import { ReadingProgress } from "@/components/article/reading-progress";
 import { pickTrending, TrendingList } from "@/components/article/trending-list";
-import { author, getArticle, getArticles, getComments } from "@/lib/blog/data";
+import { getArticle, getArticles, getAuthor, getComments } from "@/lib/blog/data";
 import type { Article } from "@/lib/blog/types";
 
 type Props = { params: Promise<{ slug: string }> };
@@ -22,7 +22,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
-  const article = await getArticle(slug);
+  const [article, author] = await Promise.all([getArticle(slug), getAuthor()]);
   if (!article) return { title: "Not found" };
   return {
     title: article.title,
@@ -60,7 +60,7 @@ export default async function ArticlePage({ params }: Props) {
 
   return (
     <>
-      <ReadingProgress slug={article.slug} targetId="article-body" />
+      <ReadingProgress slug={article.slug} postId={article.id} targetId="article-body" />
       <ArticleCover src={article.cover} />
       <ReadingLayout rail={<TrendingList articles={trending} />} className="pt-8 pb-16 sm:pt-12 md:pb-24">
         <article>
@@ -82,7 +82,7 @@ export default async function ArticlePage({ params }: Props) {
 
         <div className="mt-10 space-y-6">
           <AuthorBox />
-          <Comments initial={comments} total={Math.max(article.comments, comments.length)} />
+          <Comments postId={article.id} initial={comments} total={Math.max(article.comments, comments.length)} />
           <MoreFromAuthor articles={more} />
           <PrevNext prev={prev} next={next} />
         </div>

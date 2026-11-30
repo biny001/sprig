@@ -60,6 +60,8 @@ export type Comment = {
   id: string;
   postId: string;
   reader: Reader;
+  /** The commenter's account has role = 'author' (read from profiles.role, never inferred from a display name). Absent = not the author. */
+  isAuthor?: boolean;
   text: string;
   createdAt: string; // ISO
   likes: number;

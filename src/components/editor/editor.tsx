@@ -1,16 +1,39 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { Bold, Check, Code, Eye, Heading2, Italic, Link as LinkIcon, PenLine, Quote, type LucideIcon } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import {
+  AlertCircle,
+  Bold,
+  Check,
+  Code,
+  ExternalLink,
+  Eye,
+  Heading2,
+  Info,
+  Italic,
+  Link as LinkIcon,
+  Loader2,
+  PenLine,
+  Quote,
+  Trash2,
+  type LucideIcon,
+} from "lucide-react";
 import { ArticleHeader } from "@/components/article/article-header";
-import { formatDate, readingMinutes } from "@/components/article/format";
+import { formatDate } from "@/components/article/format";
 import { ArticleBody } from "@/components/article/markdown";
-import { topics } from "@/lib/blog/data";
+import { BODY_MAX, EXCERPT_MAX, MAX_TAGS, TITLE_MAX } from "@/lib/blog/author-rules";
 import { cn } from "@/lib/utils";
 import { CoverPicker } from "./cover-picker";
+import { PostsPanel } from "./posts-panel";
 import { useWrite } from "./write-context";
 
-const MAX_TAGS = 3;
+const ghostBtn =
+  "inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[13px] font-bold text-foreground shadow-[0_2px_0_var(--border-shadow)] transition-[border-color,transform,box-shadow] hover:border-foreground/15 active:translate-y-0.5 active:shadow-none disabled:cursor-not-allowed disabled:opacity-50 disabled:shadow-none disabled:active:translate-y-0";
+const primaryBtn =
+  "inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full bg-primary px-4 text-[13px] font-extrabold text-primary-foreground shadow-[0_3px_0_var(--primary-shadow)] transition-all hover:brightness-105 active:translate-y-0.5 active:[box-shadow:none] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none disabled:active:translate-y-0";
+
+const Spinner = () => <Loader2 className="h-4 w-4 animate-spin" strokeWidth={2.4} aria-hidden="true" />;
 
 // ---------------------------------------------------------------------------------------------
 // Markdown toolbar edits. Each returns the range to replace plus the selection to restore.
@@ -69,12 +92,30 @@ const SHORTCUTS: Record<string, string> = { b: "bold", i: "italic", e: "code", k
 // ---------------------------------------------------------------------------------------------
 
 export function Editor() {
-  const { draft, update, words, savedAt, dirty, save, publish, canPublish } = useWrite();
+  const w = useWrite();
+  const { mode: dataMode, post, topics, draft, update, words, minutes, savedAt, dirty, busy, error, uploading, save, publish, unpublish, canPublish } = w;
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [justSaved, setJustSaved] = useState(false);
+  const titleRef = useRef<HTMLTextAreaElement>(null);
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const excerptRef = useRef<HTMLTextAreaElement>(null);
-  const minutes = readingMinutes(words);
+  const local = dataMode === "local";
+  const published = post?.status === "published";
+  const locked = busy !== null;
+  const canSave = local || draft.title.trim().length > 0;
+  const fieldError = error?.field;
+
+  // A server error about a field: show the Write tab and put the cursor where the fix goes.
+  useEffect(() => {
+    if (fieldError !== "title" && fieldError !== "excerpt" && fieldError !== "body") return;
+    setMode("write");
+    const target = fieldError === "title" ? titleRef : fieldError === "excerpt" ? excerptRef : bodyRef;
+    const frame = requestAnimationFrame(() => target.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [error, fieldError]);
+
+  // Topics the post carries but the topic list no longer has stay visible, so they can be unpicked.
+  const topicChoices = [...topics, ...draft.tags.filter((slug) => !topics.some((t) => t.slug === slug)).map((slug) => ({ slug, label: slug, description: "" }))];
 
   const applyTool = (tool: Tool) => {
     const el = bodyRef.current;
@@ -88,8 +129,8 @@ export function Editor() {
     requestAnimationFrame(() => el.setSelectionRange(selStart, selEnd));
   };
 
-  const onSave = () => {
-    if (save()) {
+  const onSave = async () => {
+    if (await save()) {
       setJustSaved(true);
       window.setTimeout(() => setJustSaved(false), 1600);
     }
@@ -101,11 +142,14 @@ export function Editor() {
     update({ tags: has ? draft.tags.filter((t) => t !== slug) : [...draft.tags, slug] });
   };
 
+  const savedTime = savedAt ? new Date(savedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : null;
   const status = dirty
     ? "Unsaved changes"
-    : savedAt
-      ? `Draft saved ${new Date(savedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`
-      : "New draft · only you can see this";
+    : published
+      ? `Published${savedTime ? ` · saved ${savedTime}` : ""}`
+      : savedTime
+        ? `Draft saved ${savedTime}`
+        : "New draft · only you can see this";
 
   return (
     <div className="space-y-4">
@@ -115,29 +159,67 @@ export function Editor() {
           <PenLine className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="truncate text-[17px] leading-6 font-extrabold tracking-tight text-foreground">New article</h1>
+          <h1 className="truncate text-[17px] leading-6 font-extrabold tracking-tight text-foreground">{post ? "Edit article" : "New article"}</h1>
           <p className={cn("truncate text-[12.5px] leading-[18px]", dirty ? "text-(--color-streak)" : "text-muted-foreground")} role="status">
             {status}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={onSave}
-          className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border border-border bg-card px-3.5 text-[13px] font-bold text-foreground shadow-[0_2px_0_var(--border-shadow)] transition-[border-color,transform,box-shadow] hover:border-foreground/15 active:translate-y-0.5 active:shadow-none"
-        >
-          {justSaved ? <Check className="h-4 w-4 text-primary" strokeWidth={2.6} aria-hidden="true" /> : null}
-          {justSaved ? "Saved" : "Save draft"}
-        </button>
-        <button
-          type="button"
-          onClick={publish}
-          disabled={!canPublish}
-          title={canPublish ? "Publish article" : "Add a title and some text first"}
-          className="inline-flex h-9 shrink-0 cursor-pointer items-center rounded-full bg-primary px-4 text-[13px] font-extrabold text-primary-foreground shadow-[0_3px_0_var(--primary-shadow)] transition-all hover:brightness-105 active:translate-y-0.5 active:[box-shadow:none] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-none"
-        >
-          Publish
-        </button>
+        {published ? (
+          <>
+            <button type="button" onClick={unpublish} disabled={locked} title="Take it off the site and keep it as a draft" className={ghostBtn}>
+              {busy === "unpublish" ? <Spinner /> : null}
+              {busy === "unpublish" ? "Unpublishing…" : "Unpublish"}
+            </button>
+            <button
+              type="button"
+              onClick={onSave}
+              disabled={locked || uploading || !canPublish}
+              title={canPublish ? "Save changes to the live article" : "An article needs a title and some text"}
+              className={primaryBtn}
+            >
+              {busy === "save" ? <Spinner /> : justSaved ? <Check className="h-4 w-4" strokeWidth={2.8} aria-hidden="true" /> : null}
+              {busy === "save" ? "Saving…" : justSaved ? "Saved" : "Update"}
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={onSave}
+              disabled={locked || uploading || !canSave}
+              title={canSave ? "Save as a draft" : "Add a title first"}
+              className={ghostBtn}
+            >
+              {busy === "save" ? <Spinner /> : justSaved ? <Check className="h-4 w-4 text-primary" strokeWidth={2.6} aria-hidden="true" /> : null}
+              {busy === "save" ? "Saving…" : justSaved ? "Saved" : "Save draft"}
+            </button>
+            <button
+              type="button"
+              onClick={publish}
+              disabled={locked || uploading || !canPublish}
+              title={canPublish ? "Publish article" : "Add a title and some text first"}
+              className={primaryBtn}
+            >
+              {busy === "publish" ? <Spinner /> : null}
+              {busy === "publish" ? "Publishing…" : "Publish"}
+            </button>
+          </>
+        )}
       </header>
+
+      {local ? (
+        <p className="flex items-start gap-2 px-1 text-[12px] leading-4 text-muted-foreground">
+          <Info className="mt-px h-3.5 w-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
+          Demo mode: Supabase isn&apos;t connected, so drafts stay in this browser and nothing is published.
+        </p>
+      ) : null}
+
+      {error ? (
+        <div role="alert" id="write-error" className="flex items-start gap-2.5 rounded-2xl border border-destructive/30 bg-destructive/10 px-3.5 py-3 text-[13.5px] leading-5 font-semibold text-destructive">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
+          <p className="min-w-0 flex-1">{error.message}</p>
+        </div>
+      ) : null}
 
       {/* Write / Preview segmented control (feed-tabs chrome) + live counts */}
       <div className="flex items-center gap-3">
@@ -182,11 +264,23 @@ export function Editor() {
       {mode === "write" ? (
         <div className="rounded-2xl border border-border bg-card shadow-[0_2px_0_var(--border-shadow)]">
           <div className="px-4 pt-4 sm:px-5">
-            <CoverPicker cover={draft.cover} onChange={(cover) => update({ cover })} />
+            <CoverPicker
+              cover={draft.cover}
+              pendingUrl={w.pendingCover}
+              uploading={uploading}
+              disabled={locked}
+              error={w.coverError}
+              invalid={fieldError === "cover"}
+              onFile={w.pickCoverFile}
+              onSample={w.pickSample}
+              onClear={w.clearCover}
+            />
 
             <textarea
+              ref={titleRef}
               value={draft.title}
-              onChange={(e) => update({ title: e.target.value.replace(/\n/g, " ").slice(0, 120) })}
+              readOnly={locked}
+              onChange={(e) => update({ title: e.target.value.replace(/\n/g, " ").slice(0, TITLE_MAX) })}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
@@ -195,13 +289,16 @@ export function Editor() {
               }}
               rows={1}
               aria-label="Title"
+              aria-invalid={fieldError === "title" || undefined}
+              aria-describedby={fieldError === "title" ? "write-error" : undefined}
               placeholder="Title"
-              className="field-sizing-content mt-4 block w-full resize-none bg-transparent text-[24px] leading-[30px] font-extrabold tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground/45 sm:text-[30px] sm:leading-[36px]"
+              className="field-sizing-content mt-4 block w-full resize-none bg-transparent text-[24px] leading-[30px] font-extrabold tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground/45 aria-invalid:text-destructive sm:text-[30px] sm:leading-[36px]"
             />
             <textarea
               ref={excerptRef}
               value={draft.excerpt}
-              onChange={(e) => update({ excerpt: e.target.value.replace(/\n/g, " ").slice(0, 200) })}
+              readOnly={locked}
+              onChange={(e) => update({ excerpt: e.target.value.replace(/\n/g, " ").slice(0, EXCERPT_MAX) })}
               onKeyDown={(e) => {
                 if (e.key === "Enter") {
                   e.preventDefault();
@@ -210,34 +307,38 @@ export function Editor() {
               }}
               rows={1}
               aria-label="Excerpt"
+              aria-invalid={fieldError === "excerpt" || undefined}
+              aria-describedby={fieldError === "excerpt" ? "write-error" : undefined}
               placeholder="A one-line excerpt for cards and link previews"
-              className="field-sizing-content mt-2 block w-full resize-none bg-transparent text-[15.5px] leading-[1.55] text-muted-foreground outline-none placeholder:text-muted-foreground/45"
+              className="field-sizing-content mt-2 block w-full resize-none bg-transparent text-[15.5px] leading-[1.55] text-muted-foreground outline-none placeholder:text-muted-foreground/45 aria-invalid:text-destructive"
             />
 
-            <div className="mt-4 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Topics, pick up to ${MAX_TAGS}`}>
-              <span className="mr-1 text-[10.5px] font-bold tracking-[0.16em] text-muted-foreground uppercase">Topics</span>
-              {topics.map((t) => {
-                const on = draft.tags.includes(t.slug);
-                const full = !on && draft.tags.length >= MAX_TAGS;
-                return (
-                  <button
-                    key={t.slug}
-                    type="button"
-                    aria-pressed={on}
-                    disabled={full}
-                    title={full ? `Up to ${MAX_TAGS} topics` : t.description}
-                    onClick={() => toggleTag(t.slug)}
-                    className={cn(
-                      "inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border px-3 text-[12.5px] font-semibold transition-[color,background-color,border-color,transform] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40",
-                      on ? "border-primary/35 bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:border-foreground/15 hover:text-foreground",
-                    )}
-                  >
-                    {on ? <Check className="-ml-0.5 h-3.5 w-3.5" strokeWidth={2.6} aria-hidden="true" /> : null}
-                    {t.label}
-                  </button>
-                );
-              })}
-            </div>
+            {topicChoices.length > 0 ? (
+              <div className="mt-4 flex flex-wrap items-center gap-1.5" role="group" aria-label={`Topics, pick up to ${MAX_TAGS}`}>
+                <span className="mr-1 text-[10.5px] font-bold tracking-[0.16em] text-muted-foreground uppercase">Topics</span>
+                {topicChoices.map((t) => {
+                  const on = draft.tags.includes(t.slug);
+                  const full = !on && draft.tags.length >= MAX_TAGS;
+                  return (
+                    <button
+                      key={t.slug}
+                      type="button"
+                      aria-pressed={on}
+                      disabled={full || locked}
+                      title={full ? `Up to ${MAX_TAGS} topics` : t.description}
+                      onClick={() => toggleTag(t.slug)}
+                      className={cn(
+                        "inline-flex h-8 cursor-pointer items-center gap-1 rounded-full border px-3 text-[12.5px] font-semibold transition-[color,background-color,border-color,transform] active:scale-95 disabled:cursor-not-allowed disabled:opacity-40",
+                        on ? "border-primary/35 bg-primary/10 text-primary" : "border-border bg-card text-muted-foreground hover:border-foreground/15 hover:text-foreground",
+                      )}
+                    >
+                      {on ? <Check className="-ml-0.5 h-3.5 w-3.5" strokeWidth={2.6} aria-hidden="true" /> : null}
+                      {t.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
 
           {/* Toolbar sticks to the top of the viewport while the body scrolls (md+) */}
@@ -266,6 +367,8 @@ export function Editor() {
           <textarea
             ref={bodyRef}
             value={draft.body}
+            readOnly={locked}
+            maxLength={BODY_MAX}
             onChange={(e) => update({ body: e.target.value })}
             onKeyDown={(e) => {
               const id = (e.metaKey || e.ctrlKey) && !e.altKey ? SHORTCUTS[e.key.toLowerCase()] : undefined;
@@ -276,16 +379,25 @@ export function Editor() {
               }
             }}
             aria-label="Article body"
+            aria-invalid={fieldError === "body" || undefined}
+            aria-describedby={fieldError === "body" ? "write-error" : undefined}
             placeholder={"Start writing…\n\n## Use headings to break it up\n\n> Quotes get a green rule"}
             className="field-sizing-content block min-h-[22rem] w-full resize-none bg-transparent px-4 py-4 text-[15.5px] leading-[1.7] text-foreground outline-none placeholder:text-muted-foreground/45 sm:px-5 sm:text-[16px]"
           />
 
-          <div className="flex items-center gap-2 border-t border-border/60 px-4 py-2.5 text-[11.5px] text-muted-foreground sm:px-5">
-            <span className="tabular-nums">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/60 px-4 py-2.5 text-[11.5px] text-muted-foreground sm:px-5">
+            <span className={cn("tabular-nums", draft.body.length > BODY_MAX * 0.9 && "font-semibold text-destructive")}>
               {draft.body.length.toLocaleString()} characters
             </span>
             <span className="flex-1" />
             <span className="hidden sm:inline">Ctrl+B bold · Ctrl+I italic · Ctrl+K link</span>
+            {published && post ? (
+              <Link href={`/p/${post.slug}`} className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+                View live
+                <ExternalLink className="h-3 w-3" strokeWidth={2.4} aria-hidden="true" />
+              </Link>
+            ) : null}
+            {post ? <DeleteArticle /> : null}
           </div>
         </div>
       ) : (
@@ -294,7 +406,7 @@ export function Editor() {
             <ArticleHeader
               title={draft.title.trim() || "Untitled article"}
               excerpt={draft.excerpt.trim() || undefined}
-              cover={draft.cover}
+              cover={w.pendingCover ?? draft.cover?.url ?? null}
               tags={draft.tags}
               staticTags
               dateLabel={formatDate(new Date().toISOString())}
@@ -310,6 +422,61 @@ export function Editor() {
           </div>
         </article>
       )}
+
+      {/* The rail hides below lg, so the article list sits under the editor there. */}
+      <PostsPanel className="lg:hidden" />
     </div>
+  );
+}
+
+/** Footer control for a saved article: one click arms it, a second (inside the group) deletes. Esc or Cancel backs out. */
+function DeleteArticle() {
+  const { busy, remove } = useWrite();
+  const [confirming, setConfirming] = useState(false);
+
+  if (!confirming) {
+    return (
+      <button
+        type="button"
+        onClick={() => setConfirming(true)}
+        disabled={busy !== null}
+        className="inline-flex cursor-pointer items-center gap-1 font-semibold text-muted-foreground transition-colors hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        <Trash2 className="h-3.5 w-3.5" strokeWidth={2.2} aria-hidden="true" />
+        Delete article
+      </button>
+    );
+  }
+
+  const deleting = busy === "delete";
+  return (
+    <span
+      role="group"
+      aria-label="Confirm delete"
+      className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1"
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && !deleting) setConfirming(false);
+      }}
+    >
+      <span className="font-semibold text-foreground">Delete for good? Comments and likes go too.</span>
+      <button
+        type="button"
+        autoFocus
+        disabled={deleting}
+        onClick={() => setConfirming(false)}
+        className="inline-flex h-7 cursor-pointer items-center rounded-full border border-border bg-card px-3 font-bold text-foreground transition-colors hover:border-foreground/15 disabled:cursor-not-allowed disabled:opacity-50"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        disabled={deleting}
+        onClick={() => void remove()}
+        className="inline-flex h-7 cursor-pointer items-center gap-1 rounded-full bg-destructive px-3 font-bold text-destructive-foreground transition-[filter] hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        {deleting ? <Loader2 className="h-3.5 w-3.5 animate-spin" strokeWidth={2.4} aria-hidden="true" /> : null}
+        {deleting ? "Deleting…" : "Delete"}
+      </button>
+    </span>
   );
 }

@@ -15,3 +15,12 @@ next-env.d.ts
 .agents/
 skills-lock.json
 goal.md
+
+# Supabase CLI local state and key material
+supabase/.temp/
+supabase/.branches/
+supabase/functions/**/.env
+*.pem
+
+# Local MCP config (names a private Supabase project)
+.mcp.json

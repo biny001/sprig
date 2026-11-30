@@ -5,10 +5,16 @@ import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { CheckIcon, MailIcon } from "@/components/icons/shell-icons";
 import { useSubscribed } from "@/components/rail/use-subscribed";
+import { subscribe as subscribeByEmail } from "@/lib/blog/actions-reader";
+import { checkEmail } from "@/lib/blog/reader-input";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { cn } from "@/lib/utils";
 
-// Mock newsletter signup. Shares `useSubscribed` with the rail's author card so every Subscribe button agrees.
-// TODO(phase 2): server action that inserts into `subscribers` + sends the confirmation email.
+// Newsletter signup. With Supabase configured it calls the `subscribe` server action (public.subscribe RPC: a duplicate
+// looks exactly like a new address, so nothing about the list leaks); without it, the old mock (local flag only).
+// Shares `useSubscribed` so every Subscribe button agrees. No confirmation email is sent yet, so the copy never claims one,
+// and there is no unsubscribe link yet either (the list is only editable by the author), so the remote panel offers
+// "Use a different email" instead of "Unsubscribe".
 
 const WIDTH = 304;
 const GAP = 12;
@@ -24,8 +30,6 @@ const primaryLedgeButtonClass =
   "inline-flex h-11 w-full shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full bg-primary text-[15px] font-extrabold text-primary-foreground shadow-[0_3px_0_var(--primary-shadow)] outline-none transition-all hover:brightness-105 focus-visible:ring-3 focus-visible:ring-ring/40 active:translate-y-0.5 active:[box-shadow:none] disabled:pointer-events-none disabled:opacity-60";
 const secondaryLedgeButtonClass =
   "inline-flex h-11 w-full cursor-pointer items-center justify-center rounded-full border-2 border-border bg-card text-[15px] font-extrabold text-foreground shadow-[0_3px_0_var(--border)] outline-none transition-all hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/40 active:translate-y-0.5 active:shadow-none";
-
-const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
  * Small subscribe dialog anchored to its trigger (portalled, fixed). `placement="right"` sits beside the trigger;
@@ -45,7 +49,8 @@ export function SubscribePopover({
   const panelRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const titleId = useId();
-  const { subscribed, toggle } = useSubscribed();
+  const { subscribed, set: setSubscribed } = useSubscribed();
+  const remote = isSupabaseConfigured();
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null);
   const [email, setEmail] = useState("");
   const [confirmedEmail, setConfirmedEmail] = useState<string | null>(null);
@@ -115,25 +120,42 @@ export function SubscribePopover({
     else inputRef.current?.focus();
   }, [placed, subscribed]);
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
-    const value = email.trim();
-    if (!EMAIL_RE.test(value)) {
-      setError("Enter a valid email address.");
+    if (sending) return;
+    const checked = checkEmail(email);
+    if (!checked.ok) {
+      setError(checked.message);
       inputRef.current?.focus();
       return;
     }
     setError(null);
     setSending(true);
-    window.setTimeout(() => {
-      setSending(false);
-      setConfirmedEmail(value);
-      if (!subscribed) toggle();
-    }, 650);
+
+    if (!remote) {
+      window.setTimeout(() => {
+        setSending(false);
+        setConfirmedEmail(checked.value);
+        setSubscribed(true);
+      }, 650);
+      return;
+    }
+
+    const result = await subscribeByEmail(checked.value).catch(() => null);
+    setSending(false);
+    if (result?.ok) {
+      setConfirmedEmail(checked.value);
+      setSubscribed(true);
+      return;
+    }
+    setError(result ? result.message : "Couldn't reach the server. Check your connection, then try again.");
+    inputRef.current?.focus();
   }
 
-  function unsubscribe() {
-    if (subscribed) toggle();
+  // Preview: unsubscribe. Remote: only clears this browser's flag so another address can be entered (the address already
+  // sent stays on the list until the author removes it), so the button says that instead.
+  function resetSubscription() {
+    setSubscribed(false);
     setConfirmedEmail(null);
     setEmail("");
   }
@@ -168,7 +190,8 @@ export function SubscribePopover({
           <p className="mt-1 text-[13px] leading-relaxed text-muted-foreground">
             {confirmedEmail ? (
               <>
-                We sent a confirmation link to <span className="font-semibold text-foreground [overflow-wrap:anywhere]">{confirmedEmail}</span>.
+                {remote ? "New articles will go to " : "We sent a confirmation link to "}
+                <span className="font-semibold text-foreground [overflow-wrap:anywhere]">{confirmedEmail}</span>.
               </>
             ) : (
               "New articles land in your inbox, about once a week."
@@ -179,14 +202,14 @@ export function SubscribePopover({
           </button>
           <button
             type="button"
-            onClick={unsubscribe}
+            onClick={resetSubscription}
             className="mt-2 cursor-pointer rounded-full px-3 py-1 text-[12px] font-semibold text-muted-foreground transition-colors hover:text-foreground"
           >
-            Unsubscribe
+            {remote ? "Use a different email" : "Unsubscribe"}
           </button>
         </div>
       ) : (
-        <form noValidate onSubmit={submit}>
+        <form noValidate onSubmit={(e) => void submit(e)}>
           <div className="flex items-center gap-3 pr-8">
             <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary">
               <MailIcon className="h-5 w-5" />
@@ -219,14 +242,14 @@ export function SubscribePopover({
             className={cn(inputClass, "mt-4", error && "border-destructive focus-visible:border-destructive focus-visible:ring-destructive/40")}
           />
           {error ? (
-            <p id={`${titleId}-error`} className="mt-1.5 px-1 text-[12px] font-medium text-destructive">
+            <p id={`${titleId}-error`} role="alert" className="mt-1.5 px-1 text-[12px] font-medium text-destructive">
               {error}
             </p>
           ) : null}
           <button type="submit" disabled={sending} className={cn(primaryLedgeButtonClass, "mt-3")}>
             {sending ? "Subscribing…" : "Subscribe"}
           </button>
-          <p className="mt-2.5 text-center text-[11.5px] text-muted-foreground">Free. No spam. Unsubscribe anytime.</p>
+          <p className="mt-2.5 text-center text-[11.5px] text-muted-foreground">{remote ? "Free. No spam." : "Free. No spam. Unsubscribe anytime."}</p>
         </form>
       )}
     </div>,

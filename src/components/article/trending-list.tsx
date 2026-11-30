@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { topicLabel } from "@/components/feed/post-header";
+import { TopicLabel } from "@/components/shell/site-data";
 import type { Article } from "@/lib/blog/types";
 import { cn } from "@/lib/utils";
 
@@ -35,7 +35,7 @@ export function TrendingList({ articles, size = "rail", className }: { articles:
             <div className="min-w-0">
               {a.tags[0] ? (
                 <Link href={`/t/${a.tags[0]}`} className="text-[12px] leading-4 font-bold text-primary hover:underline">
-                  {topicLabel(a.tags[0])}
+                  <TopicLabel slug={a.tags[0]} />
                 </Link>
               ) : null}
               <Link

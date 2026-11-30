@@ -1,30 +1,13 @@
-// Mock notifications per role. TODO(phase 2): a `notifications` table (or derived from comments/likes/posts).
-import { author, readers } from "@/lib/blog/data";
+// Mock notifications per role. PREVIEW ONLY: used while Supabase is not configured (see notifications-view.tsx).
+// With Supabase configured the list is real (notifications-data.ts).
+import { author, readers } from "@/lib/blog/mock-data";
 import type { Role, Viewer } from "@/lib/viewer";
-
-export type NotificationKind = "article" | "note" | "reply" | "comment" | "like" | "subscribers" | "milestone";
-
-export type MockNotification = {
-  id: string;
-  kind: NotificationKind;
-  /** Age in minutes (keeps the mock "fresh" whenever it is viewed). */
-  minutesAgo: number;
-  /** Who did it; omitted for system notices (subscribers, milestones). */
-  actor?: { name: string; initial?: string };
-  /** Text after the actor's name (or the whole line when there is no actor). */
-  action: string;
-  /** Post title in bold: after the action, or first when there is no actor. */
-  target?: string;
-  quote?: string;
-  href: string;
-  /** Unread until the viewer opens it or marks all read. */
-  unread?: boolean;
-};
+import type { NotificationItem } from "./notification-types";
 
 const mara = { name: author.name, initial: author.initial };
 const [rowan, mira, dax, kenji] = readers;
 
-export function notificationsFor(role: Role, viewer: Viewer | null): MockNotification[] {
+export function notificationsFor(role: Role, viewer: Viewer | null): NotificationItem[] {
   if (role === "author") {
     return [
       { id: "au-1", kind: "comment", minutesAgo: 38, actor: rowan, action: "commented on", target: "The case for slow software",
@@ -53,13 +36,4 @@ export function notificationsFor(role: Role, viewer: Viewer | null): MockNotific
     { id: "rd-7", kind: "article", minutesAgo: 60 * 24 * 6, actor: mara, action: "published a new article", target: "Write every day (badly)",
       href: "/p/write-every-day-badly" },
   ];
-}
-
-/** "now", "5m", "3h", "2d", "1w" (same terse style as the feed's post times). */
-export function formatAge(minutes: number) {
-  if (minutes < 1) return "now";
-  if (minutes < 60) return `${Math.floor(minutes)}m`;
-  if (minutes < 60 * 24) return `${Math.floor(minutes / 60)}h`;
-  if (minutes < 60 * 24 * 7) return `${Math.floor(minutes / (60 * 24))}d`;
-  return `${Math.floor(minutes / (60 * 24 * 7))}w`;
 }

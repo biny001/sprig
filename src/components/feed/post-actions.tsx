@@ -2,10 +2,12 @@
 
 import { Bookmark } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { LikeIcon } from "@/components/icons/brand-icons";
 import { CommentIcon, ShareIcon, ViewsIcon } from "@/components/icons/feed-icons";
 import { isLocalNote, noteTitle, postHref } from "@/components/note/links";
+import { loginHref, readerSignInEnabled } from "@/lib/auth";
 import { useBookmarks, useLikes } from "@/lib/blog/client-state";
 import type { Post } from "@/lib/blog/types";
 import { cn } from "@/lib/utils";
@@ -13,36 +15,40 @@ import { useViewer } from "@/lib/viewer-context";
 import { ActionHint, useFlash } from "./action-hint";
 import { formatCount } from "./format";
 
-// SHARED post actions (feed cards + article page). Likes/bookmarks are viewer-local (client-state); guests get a
-// small "sign in" bubble instead of toggling.
+// SHARED post actions (feed cards + article page). Likes/bookmarks come from client-state (Postgres once Supabase is
+// configured, localStorage before that); guests get a small "sign in" bubble instead of toggling. Readers can only sign
+// in with Google, so when that is off (see readerSignInEnabled) there is nothing to offer: no bubble, and the buttons go inert.
 
 const iconButton =
   "inline-flex h-10 w-10 cursor-pointer touch-manipulation items-center justify-center rounded-xl text-muted-foreground transition-[color,background-color,opacity] [-webkit-tap-highlight-color:transparent] hover:bg-muted/60 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:opacity-60 sm:h-9 sm:w-9 sm:active:scale-95 sm:active:opacity-100";
 
 function SignInHint({ open, action, align }: { open: boolean; action: string; align?: "left" | "right" }) {
+  const pathname = usePathname();
   return (
     <ActionHint open={open} align={align}>
       <span>Sign in to {action}</span>
-      <Link href="/login" className="text-primary hover:underline">
+      <Link href={loginHref(pathname)} className="text-primary hover:underline">
         Sign in
       </Link>
     </ActionHint>
   );
 }
 
-/** Like toggle with count (+1 when the viewer liked it). */
+/** Like toggle with count. `count` is the number on the page; the hook adjusts it for the viewer's own like. */
 export function LikeButton({ postId, count, className }: { postId: string; count: number; className?: string }) {
-  const { role } = useViewer();
+  const { role, ready } = useViewer();
   const likes = useLikes();
   const hint = useFlash();
   const [bounce, setBounce] = useState(false);
   const liked = role !== "guest" && likes.has(postId);
-  const total = count + (liked ? 1 : 0);
+  const total = role === "guest" ? count : likes.count(postId, count);
+  const inert = ready && role === "guest" && !readerSignInEnabled();
 
   const onClick = () => {
-    if (role === "guest") return hint.show();
+    if (!ready) return; // the session is still resolving: not a guest yet
+    if (role === "guest") return inert ? undefined : hint.show();
     if (!liked) setBounce(true);
-    likes.toggle(postId);
+    void likes.toggle(postId);
   };
 
   return (
@@ -52,10 +58,12 @@ export function LikeButton({ postId, count, className }: { postId: string; count
         data-no-haptic="true"
         aria-pressed={liked}
         aria-label={`Like, ${total} likes`}
+        aria-disabled={inert || undefined}
         onClick={onClick}
         className={cn(
           "group/like inline-flex h-10 min-w-11 cursor-pointer touch-manipulation select-none items-center gap-1.5 rounded-full px-2.5 text-[14px] font-bold tabular-nums transition-[color,transform] duration-150 [-webkit-tap-highlight-color:transparent] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-90 max-sm:text-[14px]",
           liked ? "text-primary" : "text-muted-foreground hover:text-foreground",
+          inert && "cursor-default hover:text-muted-foreground active:scale-100",
           className,
         )}
       >
@@ -111,17 +119,22 @@ export function ViewCount({ views }: { views: number }) {
 
 /** Bookmark toggle (saved posts show on /bookmarks). */
 export function BookmarkButton({ postId, className }: { postId: string; className?: string }) {
-  const { role } = useViewer();
+  const { role, ready } = useViewer();
   const bookmarks = useBookmarks();
   const guestHint = useFlash();
   const savedHint = useFlash(2200);
   const saved = role !== "guest" && bookmarks.has(postId);
+  const inert = ready && role === "guest" && !readerSignInEnabled();
 
   const onClick = () => {
-    if (role === "guest") return guestHint.show();
+    if (!ready) return;
+    if (role === "guest") return inert ? undefined : guestHint.show();
     if (saved) savedHint.close();
     else savedHint.show();
-    bookmarks.toggle(postId);
+    // A refused save is rolled back by the hook (with a toast): take the "Saved" bubble down with it.
+    void bookmarks.toggle(postId).then((ok) => {
+      if (!ok) savedHint.close();
+    });
   };
 
   return (
@@ -131,8 +144,14 @@ export function BookmarkButton({ postId, className }: { postId: string; classNam
         aria-pressed={saved}
         aria-label={saved ? "Remove bookmark" : "Bookmark"}
         title={saved ? "Saved" : "Bookmark"}
+        aria-disabled={inert || undefined}
         onClick={onClick}
-        className={cn(iconButton, saved && "text-primary hover:text-primary", className)}
+        className={cn(
+          iconButton,
+          saved && "text-primary hover:text-primary",
+          inert && "cursor-default opacity-50 hover:bg-transparent hover:text-muted-foreground active:opacity-50 sm:active:scale-100",
+          className,
+        )}
       >
         <Bookmark className="h-5 w-5 sm:h-[18px] sm:w-[18px]" strokeWidth={2.1} fill={saved ? "currentColor" : "none"} aria-hidden="true" />
       </button>

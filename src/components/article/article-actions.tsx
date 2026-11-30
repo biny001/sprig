@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { BookmarkButton, CommentButton, LikeButton, ShareButton } from "@/components/feed/post-actions";
 import { cn } from "@/lib/utils";
+import { ViewTracker } from "./view-tracker";
 
 /**
  * Article action row, built from the shared feed actions (like / comments / bookmark / share, guest sign-in hints
  * included). Floats at the bottom of the viewport while the article is on screen, then settles between hairlines at its end.
+ * Also counts the page view (once per post per browser session; invisible, and silent on failure).
  */
 export function ArticleActions({ postId, slug, likes, comments, title }: { postId: string; slug: string; likes: number; comments: number; title: string }) {
   const [stuck, setStuck] = useState(false);
@@ -37,6 +39,7 @@ export function ArticleActions({ postId, slug, likes, comments, title }: { postI
 
   return (
     <>
+      <ViewTracker postId={postId} />
       <div
         ref={barRef}
         className={cn(

@@ -8,8 +8,9 @@ const READING_LINE = 0.6;
 /**
  * Thin primary bar pinned to the top of the viewport. Progress = how much of the article body has passed the
  * reading line (60% down the screen); the max is saved per slug so feed cards can show "where you left off".
+ * With Supabase configured `postId` is what gets saved for signed-in readers (throttled, forward-only).
  */
-export function ReadingProgress({ slug, targetId }: { slug: string; targetId: string }) {
+export function ReadingProgress({ slug, postId, targetId }: { slug: string; postId: string; targetId: string }) {
   const { set } = useReadProgress();
   const [pct, setPct] = useState(0);
 
@@ -25,7 +26,7 @@ export function ReadingProgress({ slug, targetId }: { slug: string; targetId: st
       const seen = window.innerHeight * READING_LINE - rect.top;
       const next = total > 0 ? Math.min(100, Math.max(0, (seen / total) * 100)) : 0;
       setPct(next);
-      if (scrolled) set(slug, next);
+      if (scrolled) set(slug, next, postId);
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(measure);
@@ -42,7 +43,7 @@ export function ReadingProgress({ slug, targetId }: { slug: string; targetId: st
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", schedule);
     };
-  }, [slug, targetId, set]);
+  }, [slug, postId, targetId, set]);
 
   return (
     <div

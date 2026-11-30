@@ -7,6 +7,7 @@ import { X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { Role, Viewer } from "@/lib/viewer";
 import { useViewer } from "@/lib/viewer-context";
+import { UnreadBadge, useUnreadBadge } from "@/components/notifications/notification-badge";
 import { AccountAvatar, AccountItemList, AccountSubtitle, useAccountItems } from "./account-items";
 import { Skeleton } from "./skeleton";
 import { SubscribePopover } from "./subscribe-popover";
@@ -25,6 +26,7 @@ const slotClass = "absolute bottom-0 right-4 top-[env(safe-area-inset-top)] flex
  */
 export function MobileAccountButton() {
   const { viewer, role, ready } = useViewer();
+  const { count: unread, label: bellText } = useUnreadBadge();
   const [open, setOpen] = useState(false);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -57,7 +59,7 @@ export function MobileAccountButton() {
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
-        aria-label="Account"
+        aria-label={unread > 0 ? `Account, ${bellText}` : "Account"}
         onClick={() => {
           setSubscribeOpen(false);
           setOpen(true);
@@ -68,6 +70,7 @@ export function MobileAccountButton() {
         )}
       >
         <AccountAvatar viewer={viewer} role={role} guest="glyph" className="size-9 [&>span]:text-[16px]" />
+        <UnreadBadge count={unread} />
       </button>
       <AccountSheet
         open={open}

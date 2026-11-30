@@ -1,10 +1,10 @@
+"use client";
+
 import Link from "next/link";
 import { AuthorBadge } from "@/components/icons/brand-icons";
-import { author, topics } from "@/lib/blog/data";
+import { TopicLabel, useAuthor } from "@/components/shell/site-data";
 import { AuthorAvatar } from "./feed-avatar";
 import { RelativeTime } from "./relative-time";
-
-export const topicLabel = (slug: string) => topics.find((t) => t.slug === slug)?.label ?? slug;
 
 // Interactive bits carry `pointer-events-auto` so they stay clickable above a card's stretched link.
 const pillClass =
@@ -12,6 +12,7 @@ const pillClass =
 
 /** Post header: author avatar, name + author badge, @handle, age, and a series/topic pill. */
 export function PostHeader({ publishedAt, series, tag }: { publishedAt: string; series?: string; tag?: string }) {
+  const author = useAuthor();
   return (
     <header className="flex items-center gap-3">
       <div className="shrink-0">
@@ -37,7 +38,7 @@ export function PostHeader({ publishedAt, series, tag }: { publishedAt: string; 
             </span>
           ) : tag ? (
             <Link href={`/t/${tag}`} className={`pointer-events-auto transition-colors hover:bg-primary/15 ${pillClass}`}>
-              {topicLabel(tag)}
+              <TopicLabel slug={tag} />
             </Link>
           ) : null}
         </p>

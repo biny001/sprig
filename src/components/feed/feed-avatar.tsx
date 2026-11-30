@@ -1,5 +1,7 @@
+"use client";
+
 import { RailAvatar } from "@/components/rail/rail-avatar";
-import { author } from "@/lib/blog/data";
+import { useAuthor } from "@/components/shell/site-data";
 import { cn } from "@/lib/utils";
 
 // Avatar shell (ring via ::after) with a generated initial instead of a photo.
@@ -28,5 +30,6 @@ export function FeedAvatar({ initials, background, className, textClassName }: {
  * (RailAvatar), so the blog owner looks the same everywhere. Size/text via `className` (`[&>span]:text-…`).
  */
 export function AuthorAvatar({ className }: { className?: string }) {
+  const author = useAuthor();
   return <RailAvatar name={author.name} label={author.initial} className={cn("[&>span]:text-[15px]", className)} />;
 }

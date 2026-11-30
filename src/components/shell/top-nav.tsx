@@ -4,8 +4,10 @@ import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { BookmarksIcon, CheckIcon, MailIcon, NotificationIcon, PenIcon } from "@/components/icons/shell-icons";
+import { UnreadBadge, useUnreadBadge } from "@/components/notifications/notification-badge";
 import { useSubscribed } from "@/components/rail/use-subscribed";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { loginHref } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import { useViewer } from "@/lib/viewer-context";
 import { NavAccountMenu } from "./nav-account-menu";
@@ -86,7 +88,7 @@ export function TopNav() {
             <>
               <ThemeToggle className={iconButton} />
               <Link
-                href="/login"
+                href={loginHref(pathname)}
                 className="inline-flex h-9 items-center rounded-full px-3.5 text-[14px] font-bold tracking-tight text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
               >
                 Sign in
@@ -101,15 +103,18 @@ export function TopNav() {
 }
 
 function NotificationsLink({ active }: { active: boolean }) {
+  // Unread count: re-read on navigation and window focus (no realtime). The link's name carries it for screen readers.
+  const { count, label } = useUnreadBadge();
   return (
     <Link
       href="/notifications"
-      aria-label="Notifications"
-      title="Notifications"
+      aria-label={label}
+      title={label}
       aria-current={active ? "page" : undefined}
       className={cn(iconButton, active && "bg-muted text-primary")}
     >
       <NotificationIcon className="h-[21px] w-[21px]" strokeWidth={1.9} />
+      <UnreadBadge count={count} />
     </Link>
   );
 }

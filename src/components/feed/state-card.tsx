@@ -33,7 +33,7 @@ export function StateCard({
 export const softPillClass =
   "inline-flex cursor-pointer touch-manipulation items-center gap-2 rounded-full bg-muted/60 px-4 py-2 text-[12px] font-extrabold text-muted-foreground transition-all [-webkit-tap-highlight-color:transparent] hover:bg-muted hover:text-foreground active:opacity-70 max-sm:h-10 max-sm:px-5 max-sm:text-[13px] sm:active:scale-[0.97] sm:active:opacity-100";
 
-/** Primary + ghost pills (the guest banner's "Join free" / "Sign in"). */
+/** Primary + ghost pills (guest prompts). */
 export const primaryPillClass =
   "inline-flex h-9 items-center gap-1.5 rounded-full bg-primary px-4 text-[12.5px] font-semibold text-primary-foreground transition-colors hover:brightness-95";
 export const ghostPillClass =

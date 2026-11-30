@@ -4,14 +4,17 @@ import { AuthorProfile } from "@/components/about/author-profile";
 import { LatestArticles } from "@/components/about/latest-articles";
 import { TabProfileIcon } from "@/components/icons/shell-icons";
 import { ContentPage } from "@/components/shell/content-page";
-import { author, getPosts } from "@/lib/blog/data";
+import { getAuthor, getPosts } from "@/lib/blog/data";
 import type { Article } from "@/lib/blog/types";
 
-export const metadata: Metadata = { title: "About", description: author.bio };
+export async function generateMetadata(): Promise<Metadata> {
+  const author = await getAuthor();
+  return { title: "About", description: author.bio };
+}
 
 // Author page (replaces round-1 /u/[handle]): who writes Sprig, what they write about, newest articles.
 export default async function AboutPage() {
-  const posts = await getPosts();
+  const [posts, author] = await Promise.all([getPosts(), getAuthor()]);
   const articles = posts.filter((p): p is Article => p.kind === "article");
   const stats = {
     articles: articles.length,
@@ -22,7 +25,7 @@ export default async function AboutPage() {
   return (
     <ContentPage title="About" description="The person behind Sprig" icon={<TabProfileIcon className="h-[22px] w-[22px]" />}>
       <AuthorProfile author={author} stats={stats} />
-      <AboutBody author={author} />
+      {author.about.length ? <AboutBody author={author} /> : null}
       <LatestArticles articles={articles.slice(0, 4)} />
     </ContentPage>
   );

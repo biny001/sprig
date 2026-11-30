@@ -3,7 +3,7 @@ import { ChevronRight, Hash } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContentPage } from "@/components/shell/content-page";
-import { getPostsByTag, topics } from "@/lib/blog/data";
+import { getPostsByTag, getTopics } from "@/lib/blog/data";
 
 export const metadata: Metadata = {
   title: "Topics",
@@ -11,6 +11,7 @@ export const metadata: Metadata = {
 };
 
 export default async function TopicsPage() {
+  const topics = await getTopics();
   const rows = await Promise.all(
     topics.map(async (topic) => {
       const posts = await getPostsByTag(topic.slug);

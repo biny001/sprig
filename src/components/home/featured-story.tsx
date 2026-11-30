@@ -1,8 +1,8 @@
 import { CoverImage } from "@/components/media/cover-image";
 import Link from "next/link";
 import { formatShortDate } from "@/components/feed/format";
-import { topicLabel } from "@/components/feed/post-header";
 import { siteContainerClass } from "@/components/shell/layout-classes";
+import { TopicLabel } from "@/components/shell/site-data";
 import type { Article } from "@/lib/blog/types";
 import { HeroActions } from "./hero-actions";
 
@@ -38,7 +38,7 @@ export function FeaturedStory({ article }: { article: Article }) {
                 href={`/t/${topic}`}
                 className="inline-flex h-6 items-center rounded-full bg-primary/12 px-2.5 font-bold text-primary transition-colors hover:bg-primary/20"
               >
-                {topicLabel(topic)}
+                <TopicLabel slug={topic} />
               </Link>
             ) : null}
             {article.series ? <span className="font-semibold text-foreground/80">{article.series}</span> : null}

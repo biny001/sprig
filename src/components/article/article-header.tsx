@@ -1,4 +1,7 @@
-// Article masthead pieces. Pure/server-safe so /write's preview renders the same chips, title and byline.
+"use client";
+// Article masthead pieces, shared by the article page (a Server Component) and /write's preview (client) so both render
+// the same chips, title and byline. A client module so the byline and topic chips can read the real author / topics from
+// <SiteDataProvider>; it still server-renders into the page HTML, props are plain strings and numbers.
 //   - ArticleCover + ArticleTitleBlock: the article page (full-width cover across the screen, then the title block).
 //   - ArticleHeader: the editor preview (cover inside the column, smaller type).
 import { CoverImage } from "@/components/media/cover-image";
@@ -7,7 +10,8 @@ import { Layers } from "lucide-react";
 import { AuthorAvatar } from "@/components/feed/feed-avatar";
 import { formatCount } from "@/components/feed/format";
 import { AuthorBadge } from "@/components/icons/brand-icons";
-import { author, topics } from "@/lib/blog/data";
+import { useAuthor, useTopics } from "@/components/shell/site-data";
+import { topicLabelFor } from "@/lib/blog/site-data";
 import { cn } from "@/lib/utils";
 
 export type ArticleHeaderProps = {
@@ -69,7 +73,8 @@ export function ArticleHeader({ title, excerpt, cover, series, tags, dateLabel, 
 }
 
 function ArticleChips({ series, tags, staticTags, className }: { series?: string; tags: string[]; staticTags?: boolean; className?: string }) {
-  const tagList = tags.map((slug) => topics.find((t) => t.slug === slug) ?? { slug, label: slug });
+  const topics = useTopics();
+  const tagList = tags.map((slug) => ({ slug, label: topicLabelFor(topics, slug) }));
   if (!series && !tagList.length) return null;
   return (
     <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
@@ -113,6 +118,7 @@ function ArticleByline({
   size?: "sm" | "lg";
   className?: string;
 }) {
+  const author = useAuthor();
   const lg = size === "lg";
   return (
     <div className={cn("flex items-center gap-3", className)}>

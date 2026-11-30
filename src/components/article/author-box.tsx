@@ -2,10 +2,11 @@ import Link from "next/link";
 import { AuthorActions } from "@/components/about/author-actions";
 import { AuthorBadge } from "@/components/icons/brand-icons";
 import { RailAvatar } from "@/components/rail/rail-avatar";
-import { author } from "@/lib/blog/data";
+import { getAuthor } from "@/lib/blog/data";
 
 /** "Written by" box at the end of an article: who wrote it, the short bio, Subscribe (or Write) and About. */
-export function AuthorBox() {
+export async function AuthorBox() {
+  const author = await getAuthor();
   return (
     <section aria-label={`About ${author.name}`} className="flex gap-4 rounded-2xl border border-border bg-card p-5 shadow-[0_2px_0_var(--border-shadow)] sm:gap-5 sm:p-6">
       <Link href="/about" aria-label={author.name} className="shrink-0 self-start rounded-full transition-transform hover:-translate-y-0.5">

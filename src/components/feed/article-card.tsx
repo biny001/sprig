@@ -3,7 +3,8 @@ import Link from "next/link";
 import type { Article } from "@/lib/blog/types";
 import { formatShortDate } from "./format";
 import { PostActions } from "./post-actions";
-import { PostHeader, TagChips, topicLabel } from "./post-header";
+import { TopicLabel } from "@/components/shell/site-data";
+import { PostHeader, TagChips } from "./post-header";
 import { ReadProgressTrack } from "./read-progress-track";
 
 /** Card chrome shared by article + note cards. Mobile renders flat, sm+ renders as a ledge card. */
@@ -40,7 +41,7 @@ export function ArticleCard({ article }: { article: Article }) {
               <div className="flex items-end justify-between gap-4">
                 <div className="min-w-0">
                   <h3 className="line-clamp-2 text-[24px] leading-[1.1] font-bold tracking-tight text-balance">{article.title}</h3>
-                  {topic ? <span className="mt-1 block truncate text-[12.5px] font-medium text-white/80">{topicLabel(topic)}</span> : null}
+                  {topic ? <span className="mt-1 block truncate text-[12.5px] font-medium text-white/80"><TopicLabel slug={topic} /></span> : null}
                 </div>
                 <div className="shrink-0 text-right text-[12px] leading-snug font-medium text-white/80 tabular-nums">
                   <span className="block">

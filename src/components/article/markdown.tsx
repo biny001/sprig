@@ -51,12 +51,28 @@ export function parseBlocks(source: string | string[]): Block[] {
 // Order matters: code first (its contents stay literal), then links, bold, italic.
 const INLINE = /`([^`\n]+)`|\[([^\]\n]+)\]\(([^)\s]+)\)|\*\*((?:[^*]|\*(?!\*))+?)\*\*|\*([^*\s](?:[^*\n]*[^*\s])?)\*/g;
 
-/** Only relative paths, in-page anchors, http(s) and mailto links are rendered as links. */
+/**
+ * Only relative paths, in-page anchors, http(s) and mailto links are rendered as links. Browsers treat "\" as "/", so a
+ * backslash anywhere is refused, and a site-relative path may not start "//" or "/\" (both are protocol-relative URLs).
+ */
 function safeHref(url: string) {
-  return /^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(url) ? url : null;
+  if (url.includes("\\")) return null;
+  return /^(https?:\/\/|mailto:|\/(?![\/\\])|#)/i.test(url) ? url : null;
 }
 
+/** A line longer than this is rendered as plain text: the inline patterns rescan a line from every "[", so they go quadratic on junk. */
+const MAX_INLINE_LINE = 4000;
+
 export function renderInline(text: string, key = "i"): ReactNode[] {
+  if (text.length > MAX_INLINE_LINE) {
+    const lines = text.split("\n");
+    if (lines.some((line) => line.length > MAX_INLINE_LINE)) {
+      return lines.flatMap((line, i) => [
+        ...(i > 0 ? [<br key={`${key}n${i}`} />] : []),
+        ...(line.length > MAX_INLINE_LINE ? [line] : renderInline(line, `${key}l${i}`)),
+      ]);
+    }
+  }
   const out: ReactNode[] = [];
   let last = 0;
   let n = 0;

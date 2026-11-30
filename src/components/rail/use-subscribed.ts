@@ -1,7 +1,8 @@
 "use client";
-// Mock newsletter subscription, persisted in localStorage ("sprig:subscribed" = "1").
-// Any Subscribe button (rail author card, top bar, mobile sheet) can share this hook so they stay in sync.
-// Phase 2: replace with a `subscribers` row + server action.
+// "This browser has subscribed" flag, persisted in localStorage ("sprig:subscribed" = "1").
+// Any Subscribe button (top bar, mobile sheet, /about) can share this hook so they stay in sync.
+// It is only a UI hint: with Supabase configured the real signup is the `subscribe` server action (lib/blog/actions-reader),
+// and the list itself can never be read from the browser, so the flag cannot (and must not) be checked against it.
 import { useCallback, useSyncExternalStore } from "react";
 
 const KEY = "sprig:subscribed";
@@ -30,8 +31,7 @@ function subscribe(onChange: () => void) {
 
 export function useSubscribed() {
   const subscribed = useSyncExternalStore(subscribe, read, () => false);
-  const toggle = useCallback(() => {
-    const next = !read();
+  const set = useCallback((next: boolean) => {
     memory = next;
     try {
       if (next) localStorage.setItem(KEY, "1");
@@ -39,5 +39,6 @@ export function useSubscribed() {
     } catch {}
     window.dispatchEvent(new Event(EVENT));
   }, []);
-  return { subscribed, toggle };
+  const toggle = useCallback(() => set(!read()), [set]);
+  return { subscribed, toggle, set };
 }

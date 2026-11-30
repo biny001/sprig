@@ -3,12 +3,13 @@ import { CoverImage } from "@/components/media/cover-image";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight, ChevronRight } from "lucide-react";
 import type { Article } from "@/lib/blog/types";
-import { author } from "@/lib/blog/data";
+import { getAuthor } from "@/lib/blog/data";
 import { cn } from "@/lib/utils";
 import { formatDate } from "./format";
 
-export function MoreFromAuthor({ articles }: { articles: Article[] }) {
+export async function MoreFromAuthor({ articles }: { articles: Article[] }) {
   if (!articles.length) return null;
+  const author = await getAuthor();
   return (
     <section className="overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-[0_2px_0_var(--border-shadow)]">
       <div className="flex items-center gap-2 px-4 pt-3.5">

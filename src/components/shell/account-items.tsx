@@ -16,7 +16,6 @@ import {
   Settings,
   Share2,
   Sun,
-  UserPlus,
   UserRound,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +23,8 @@ import { AuthorBadge } from "@/components/icons/brand-icons";
 import { RailAvatar } from "@/components/rail/rail-avatar";
 import { useSubscribed } from "@/components/rail/use-subscribed";
 import { useTheme } from "@/components/theme-toggle";
+import { loginHref } from "@/lib/auth";
+import { isSupabaseConfigured } from "@/lib/supabase/env";
 import { cn } from "@/lib/utils";
 import type { Role, Viewer } from "@/lib/viewer";
 import { copyText, toast } from "./toast";
@@ -50,6 +51,24 @@ export type AccountItem = {
   separated?: boolean;
 };
 
+// Real sign-out: POST /auth/signout (GET would let any page or image tag log people out). A throwaway form does the POST
+// as a full navigation, so the server clears the session cookies and the app reloads signed out (303 to the home page).
+function postSignOut() {
+  const form = document.createElement("form");
+  form.method = "POST";
+  form.action = "/auth/signout";
+  document.body.appendChild(form);
+  form.submit();
+}
+
+// PREVIEW ONLY (Supabase not configured): forget the `?as=` role and reload the page as a guest.
+function previewSignOut(pathname: string) {
+  try {
+    sessionStorage.removeItem("sprig:as");
+  } catch {}
+  window.location.assign(pathname);
+}
+
 const pick = (...items: (AccountItem | false)[]) => items.filter((i): i is AccountItem => i !== false);
 
 /** Account actions for `role` on `surface`. Pass `onSubscribe` to include Subscribe (sheet only). */
@@ -59,8 +78,7 @@ export function useAccountItems(role: Role, surface: AccountSurface, { onSubscri
   const { subscribed } = useSubscribed();
   const sheet = surface === "sheet";
 
-  const signIn: AccountItem = { id: "sign-in", label: "Sign in", icon: LogIn, href: "/login" };
-  const join: AccountItem = { id: "join", label: "Join free", icon: UserPlus, href: "/signup" };
+  const signIn: AccountItem = { id: "sign-in", label: "Sign in", icon: LogIn, href: loginHref(pathname) };
   const write: AccountItem = { id: "write", label: "Write", icon: PenLine, href: "/write" };
   const notifications: AccountItem = { id: "notifications", label: "Notifications", icon: Bell, href: "/notifications" };
   const bookmarks: AccountItem = { id: "bookmarks", label: "Bookmarks", icon: Bookmark, href: "/bookmarks" };
@@ -104,22 +122,16 @@ export function useAccountItems(role: Role, surface: AccountSurface, { onSubscri
     onSelect: toggleTheme,
     keepOpen: true,
   };
-  // Mock sign-out: forget the preview role and reload the page as a guest. TODO(phase 2): better-auth signOut().
   const signOut: AccountItem = {
     id: "sign-out",
     label: "Sign out",
     icon: LogOut,
     destructive: true,
     separated: true,
-    onSelect: () => {
-      try {
-        sessionStorage.removeItem("sprig:as");
-      } catch {}
-      window.location.assign(pathname);
-    },
+    onSelect: isSupabaseConfigured() ? postSignOut : () => previewSignOut(pathname),
   };
 
-  if (role === "guest") return pick(signIn, join, subscribe, theme);
+  if (role === "guest") return pick(signIn, subscribe, theme);
   if (role === "reader") return pick(sheet && notifications, bookmarks, subscribe, invite, settings, !sheet && feedback, theme, signOut);
   return pick(sheet && write, sheet && notifications, invite, settings, theme, signOut);
 }
@@ -187,6 +199,10 @@ export function AccountAvatar({
   guest?: "initial" | "glyph";
   className?: string;
 }) {
+  // An uploaded photo wins for everyone; without one: the author keeps the gradient avatar, readers the initial.
+  if (viewer?.avatarUrl) {
+    return <UserAvatar name={viewer.name} src={viewer.avatarUrl} className={className} />;
+  }
   if (role === "author" && viewer) {
     return <RailAvatar name={viewer.name} label={viewer.initial} className={cn("size-10 [&>span]:text-[19px] [&>span]:font-medium", className)} />;
   }
