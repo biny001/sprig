@@ -1,5 +1,5 @@
 "use server";
-// Author-side Server Actions: articles (create / update / publish / unpublish / delete) and notes (create / delete).
+// Author-side Server Actions: articles (create / update / publish / unpublish / delete) and notes (create / update / delete).
 //
 // Server Actions are public POST endpoints, so each one, before anything else:
 //   1. verifies the caller with the server client's getUser() (an Auth-server round trip, so a revoked session is
@@ -25,6 +25,7 @@ import {
   slugHasBase,
   slugify,
   uniqueSlug,
+  validateNoteText,
   type ActionError,
   type ActionResult,
   type ArticleStatus,
@@ -381,6 +382,53 @@ export async function createNote(input: unknown): Promise<ActionResult<SavedNote
   if (error) return dbFailure("createNote", error);
 
   afterWrite({ public: true });
+  return {
+    ok: true,
+    id: data.id,
+    text: data.body,
+    image: data.image_path ? resolveMediaUrl(createPublicClient(), data.image_path) : null,
+    publishedAt: data.published_at ?? new Date().toISOString(),
+  };
+}
+
+/**
+ * Edits a note's text. The image stays unless `removeImage` is true (then it is dropped and, best effort, its file is
+ * deleted). Replacing an image is not supported: delete the note and post it again. The note keeps its date, likes and
+ * comments.
+ */
+export async function updateNote(id: string, input: unknown): Promise<ActionResult<SavedNote>> {
+  const auth = await requireAuthor();
+  if (!auth.ok) return auth;
+  const { supabase } = auth.value;
+  if (!isPostId(id)) return fail(NOT_FOUND);
+
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return fail("Something went wrong with the form. Reload the page and try again.");
+  }
+  const raw = input as Record<string, unknown>;
+  const text = validateNoteText(raw.text);
+  if (!text.ok) return text;
+  if (raw.removeImage !== undefined && typeof raw.removeImage !== "boolean") {
+    return fail("Something went wrong with the form. Reload the page and try again.");
+  }
+  const removeImage = raw.removeImage === true;
+
+  const { data: row, error: readError } = await supabase.from("posts").select("id,image_path").eq("id", id).eq("kind", "note").maybeSingle();
+  if (readError) return dbFailure("updateNote read", readError);
+  if (!row) return fail(NOT_FOUND);
+
+  const patch: PostUpdate = { body: text.value, ...(removeImage ? { image_path: null } : {}) };
+  const { data, error } = await supabase
+    .from("posts")
+    .update(patch)
+    .eq("id", id)
+    .eq("kind", "note")
+    .select("id,body,image_path,published_at")
+    .single();
+  if (error) return dbFailure("updateNote", error);
+
+  if (removeImage) await removeObjectIfUnused(supabase, row.image_path);
+  afterWrite({ public: true, paths: [`/n/${id}`] });
   return {
     ok: true,
     id: data.id,

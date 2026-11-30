@@ -4,6 +4,9 @@ import type { MetadataRoute } from "next";
 import { getArticles, getNotes, getTopics } from "@/lib/blog/data";
 import { getSiteUrl } from "@/lib/site";
 
+// Same caching setup as /rss.xml (force-static + revalidate): the live site's sitemap stayed frozen at its build-time
+// content without `dynamic`, while the RSS route kept up with new articles.
+export const dynamic = "force-static";
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

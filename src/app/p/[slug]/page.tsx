@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ArticleActions } from "@/components/article/article-actions";
+import { AuthorEditLink } from "@/components/article/author-edit-link";
 import { ArticleCover, ArticleTitleBlock } from "@/components/article/article-header";
 import { AuthorBox } from "@/components/article/author-box";
 import { Comments } from "@/components/article/comments";
@@ -63,7 +64,8 @@ export default async function ArticlePage({ params }: Props) {
       <ReadingProgress slug={article.slug} postId={article.id} targetId="article-body" />
       <ArticleCover src={article.cover} />
       <ReadingLayout rail={<TrendingList articles={trending} />} className="pt-8 pb-16 sm:pt-12 md:pb-24">
-        <article>
+        <article className="relative">
+          <AuthorEditLink postId={article.id} />
           <ArticleTitleBlock
             title={article.title}
             excerpt={article.excerpt}
